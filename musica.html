@@ -1,0 +1,25 @@
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:#111;font-family:sans-serif">
+<header style="padding:10px;background:#111;display:flex;gap:8px;align-items:center;border-bottom:2px solid #25D366">
+<span style="font-size:22px">RADIO</span>
+<b style="color:#fff">BotNandes FM</b>
+<input id="inputMusica" placeholder="Buscar musica..." style="flex:1;padding:9px;border-radius:999px;border:none">
+<button id="btnBuscar" style="padding:9px 14px;border-radius:999px;border:none;background:#25D366;color:#fff;font-weight:900">Buscar</button>
+</header>
+<div id="resultadoMusica" style="padding:10px"></div>
+<script>
+async function buscarMusica(){
+var q=document.getElementById("inputMusica").value;
+var d=document.getElementById("resultadoMusica");
+d.innerHTML="Buscando...";
+var res=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+"&media=music&limit=5");
+var data=await res.json();
+var html="";
+data.results.forEach(function(m){
+html+="<div style='background:#fff;padding:8px;border-radius:10px;margin-bottom:8px;display:flex;gap:8px;align-items:center'><img src='"+m.artworkUrl100+"' style='width:45px;height:45px;border-radius:8px'><div style='flex:1'><b>"+m.trackName+"</b><br><small>"+m.artistName+"</small></div><button onclick=\"new Audio('"+m.previewUrl+"').play()\" style='background:#25D366;color:#fff;border:none;padding:10px;border-radius:999px;font-weight:900'>PLAY</button></div>";
+});
+d.innerHTML=html;
+}
+document.getElementById("btnBuscar").addEventListener("click", buscarMusica);
+</script>
+</body></html>

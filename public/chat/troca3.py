@@ -1,0 +1,8 @@
+t=open('chat.html').read()
+t=t.replace("function getMsgs(){return JSON.parse(localStorage.getItem('chat')||'[]');}", "let cacheMsgs=[]; async function carregar(){ try{ let r=await fetch('/api/chat'); cacheMsgs=await r.json(); mostrar(); }catch(e){} } setInterval(carregar,2000);")
+t=t.replace("function mostrar(){let msgs=getMsgs();", "function mostrar(){let msgs=cacheMsgs;")
+t=t.replace("function salvar(m){let a=getMsgs();a.push(m);localStorage.setItem('chat',JSON.stringify(a));mostrar();}", "async function salvar(m){ await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)}); carregar(); }")
+t=t.replace("function apagar(i){if(!confirm('Excluir?')) return;let a=getMsgs();a.splice(i,1);localStorage.setItem('chat',JSON.stringify(a));mostrar();}", "async function apagar(i){if(!confirm('Excluir?')) return; let id=cacheMsgs[i].id; await fetch('/api/chat/'+id,{method:'DELETE'}); carregar(); }")
+t=t.replace("function limparTudo(){if(!confirm('Zerar tudo?')) return;localStorage.removeItem('chat');mostrar();}", "async function limparTudo(){if(!confirm('Zerar tudo?')) return; await fetch('/api/chat',{method:'DELETE'}); carregar(); }")
+open('chat.html','w').write(t)
+print("OK CHAT COMPARTILHADO")

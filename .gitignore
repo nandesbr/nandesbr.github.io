@@ -1,0 +1,16 @@
+node_modules
+.env
+auth_info
+auth_info*
+auth_info_*
+public/antillinks/backup-antigos/
+backup-antigos/
+*.bak
+*.bak*
+*.log
+log.txt
+public/qrcode.png
+public/grupos-*.json
+public/*BACKUP*.html
+public/*_BACKUP*.html
+public/*.bak*

@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#0b141a;color:#fff;height:100dvh}
+#login{height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px}
+#login input{width:100%;max-width:320px;padding:14px;border-radius:10px;border:0;background:#202c33;color:#fff}
+#login button{width:100%;max-width:320px;padding:14px;border-radius:10px;border:0;background:#00a884;color:#fff;font-weight:bold}
+#chat{display:none;flex-direction:column;height:100dvh}
+.topo{display:flex;align-items:center;gap:10px;background:#202c33;padding:8px}
+.ava{width:40px;height:40px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-size:20px}
+.info{flex:1}.info span{font-size:12px;color:#8696a0}
+.topo button{background:none;border:0;color:#aebac1;font-size:18px}
+#msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;scrollbar-width:none}
+#msgs::-webkit-scrollbar{display:none}
+.m{max-width:80%;padding:7px 9px;border-radius:10px;font-size:15px;word-break:break-word}
+.m.eu{background:#005c4b;align-self:flex-end}
+.m.out{background:#202c33;align-self:flex-start}
+.m b{font-size:12px;color:#53bdeb;display:block}
+.m i{font-size:10px;color:#8696a0;float:right;margin:8px 0 0 8px}
+.m audio{width:220px}
+.barra{display:flex;gap:6px;padding:6px;align-items:center}
+.caixa{flex:1;display:flex;align-items:center;background:#202c33;border-radius:25px;padding:4px 10px}
+.caixa input{flex:1;background:none;border:0;outline:0;color:#fff;font-size:16px;padding:10px 4px}
+.barra button{background:none;border:0;color:#8696a0;font-size:22px}
+#btnMic,#btnSend{width:48px;height:48px;border-radius:50%;background:#00a884;color:#fff;font-size:22px;flex-shrink:0}
+#btnSend{display:none}
+</style></head><body>
+<div id="login"><h2>ChatNandes</h2><input id="nome" placeholder="Seu nome"><button onclick="entrar()">Entrar no grupo</button></div>
+<div id="chat"><div class="topo"><div class="ava">👥</div><div class="info"><b>Grupo ChatNandes</b><br><span id="membros">Grupo</span></div><button onclick="limpar()">🗑️</button><button onclick="sair()">↪️</button></div>
+<div id="msgs"></div>
+<div class="barra"><div class="caixa"><span>😀</span><input id="msg" placeholder="Mensagem"><span>📎</span></div><button id="btnMic">🎤</button><button id="btnSend">➤</button></div></div>
+<script>
+let eu="",msgs=[];
+function entrar(){eu=document.getElementById('nome').value.trim();if(!eu)return alert('Digite seu nome');document.getElementById('login').style.display='none';let c=document.getElementById('chat');c.style.display='flex';document.getElementById('membros').textContent=eu+' e mais';carregar();}
+function hora(){return new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function mostrar(){let d=document.getElementById('msgs');d.innerHTML='';msgs.forEach(m=>{let e=document.createElement('div');e.className='m '+(m.nome==eu?'eu':'out');e.innerHTML='<b>'+m.nome+'</b>'+(m.audio?'<audio controls src="'+m.audio+'"></audio>':m.texto)+'<i>'+(m.hora||'')+'</i>';d.appendChild(e)});d.scrollTop=d.scrollHeight}
+async function carregar(){try{let r=await fetch('/mensagens');if(r.ok){msgs=await r.json();mostrar();return}}catch(e){}msgs=JSON.parse(localStorage.getItem('chatnandes')||'[]');mostrar()}
+async function salvar(t,a){let m={nome:eu,texto:t||'',audio:a||'',hora:hora()};msgs.push(m);localStorage.setItem('chatnandes',JSON.stringify(msgs));try{await fetch('/mensagens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(m)})}catch(e){}mostrar()}
+function enviar(){let i=document.getElementById('msg');if(!i.value.trim())return;salvar(i.value);i.value='';document.getElementById('btnSend').style.display='none';document.getElementById('btnMic').style.display='block'}
+document.getElementById('msg').addEventListener('input',e=>{let v=e.target.value.trim();document.getElementById('btnSend').style.display=v?'block':'none';document.getElementById('btnMic').style.display=v?'none':'block'});
+document.getElementById('msg').addEventListener('keydown',e=>{if(e.key=='Enter')enviar()});
+document.getElementById('btnSend').onclick=enviar;
+function limpar(){if(confirm('Limpar tudo?')){msgs=[];localStorage.removeItem('chatnandes');mostrar();fetch('/mensagens',{method:'DELETE'}).catch(()=>{})}}
+function sair(){location.reload()}
+// AUDIO - segurar pra gravar
+let rec=null,ch=[],st=null,t0=0,grav=false;
+let b=document.getElementById('btnMic');
+b.addEventListener('pointerdown',async e=>{e.preventDefault();try{st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);ch=[];rec.ondataavailable=x=>ch.push(x.data);rec.onstop=async()=>{let bl=new Blob(ch,{type:'audio/webm'});let r=new FileReader();r.onload=()=>salvar('',r.result);r.readAsDataURL(bl);st.getTracks().forEach(t=>t.stop())};rec.start();grav=true;t0=Date.now();b.textContent='🔴'}catch(err){alert('Permita o microfone')}});
+async function parar(){if(!grav)return;grav=false;b.textContent='🎤';let d=Date.now()-t0;if(d<400){await new Promise(r=>setTimeout(r,400-d))}try{rec.stop()}catch(e){}}
+b.addEventListener('pointerup',e=>{e.preventDefault();parar()});
+b.addEventListener('pointerleave',parar);
+setInterval(carregar,3000);
+</script></body></html>

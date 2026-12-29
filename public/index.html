@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotNandes V1.0 112026 - Login</title>
+<style>body{font-family:sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;background:#111;color:#fff;margin:0}form{background:#222;padding:25px;border-radius:12px;width:300px;text-align:center}input{width:100%;padding:12px;margin:8px 0;box-sizing:border-box;border-radius:8px;border:0}button{width:100%;padding:12px;background:#25D366;border:0;border-radius:8px;font-weight:bold;cursor:pointer;font-size:16px}</style>
+<style>
+body{
+ min-height:100vh;
+ background:#05010f;
+ background-image:
+  radial-gradient(600px 400px at 15% 10%, rgba(255,0,85,.55), transparent 60%),
+  radial-gradient(700px 500px at 85% 20%, rgba(122,0,255,.6), transparent 60%),
+  radial-gradient(500px 400px at 50% 100%, rgba(0,200,255,.35), transparent 60%),
+  url('https://images.unsplash.com/photo-1548191194-b3d4b5c1d3b8?w=900&q=80');
+ background-size:cover;
+ background-position:center;
+ background-attachment:fixed;
+}
+</style><style>form{border:2px solid #ff0055 !important;border-radius:20px !important;padding:16px !important;background:rgba(0,0,0,.55) !important;box-shadow:0 0 25px rgba(255,0,85,.4) !important;}</style><style>
+body{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important}
+body > div{width:92% !important;max-width:430px !important;margin:10px auto !important;flex:none !important}
+</style></head>
+<body>
+
+<div style="width:92%;max-width:430px;margin:10px auto;padding:12px;background:linear-gradient(135deg,#ff0055,#7a00ff);border-radius:20px;text-align:center;color:#fff">
+<div style="font-weight:bold">RADIO NO TOPO</div>
+<div style="font-size:34px;font-weight:bold"><span id="numFreq">87.5</span> MHz</div>
+<div style="display:flex;justify-content:center;gap:10px;align-items:center">
+<button onclick="mudarFreq(-0.1)" style="width:50px;height:50px;font-size:26px;border:none;border-radius:50%;background:#fff">-</button>
+<input id="inputFreq" type="text" inputmode="decimal" value="87,5" oninput="digitarFreq(this.value)" style="width:90px;padding:10px;text-align:center;font-size:18px;border:none;border-radius:12px">
+<button onclick="mudarFreq(0.1)" style="width:50px;height:50px;font-size:26px;border:none;border-radius:50%;background:#fff">+</button>
+</div>
+<button onclick="buscarFreq()" style="width:100%;padding:12px;margin-top:10px;background:#000;color:#fff;border:none;border-radius:12px;font-weight:bold">Buscar essa frequencia</button>
+<button onclick="abrirBrasil()" style="width:100%;padding:12px;margin-top:8px;background:#009739;color:#fff;border:none;border-radius:12px;font-weight:bold">🇧🇷 Rádios do Brasil todo</button>
+<div id="brasilBox" style="display:none;margin-top:8px">
+<select id="ufBrasil" style="width:100%;padding:10px;border-radius:8px;margin-bottom:6px"><option>Acre</option><option>Alagoas</option><option>Amapá</option><option>Amazonas</option><option>Bahia</option><option>Ceará</option><option>Distrito Federal</option><option>Espírito Santo</option><option>Goiás</option><option>Maranhão</option><option>Mato Grosso</option><option>Mato Grosso do Sul</option><option>Minas Gerais</option><option>Pará</option><option>Paraíba</option><option>Paraná</option><option>Pernambuco</option><option>Piauí</option><option>Rio de Janeiro</option><option>Rio Grande do Norte</option><option>Rio Grande do Sul</option><option>Rondônia</option><option>Roraima</option><option>Santa Catarina</option><option>São Paulo</option><option>Sergipe</option><option>Tocantins</option></select>
+<input id="nomeBrasil" placeholder="Nome da rádio (opcional)" style="width:100%;padding:10px;border-radius:8px;box-sizing:border-box;margin-bottom:6px">
+<button onclick="buscarBrasil()" style="width:100%;padding:12px;background:#002776;color:#fff;border:none;border-radius:12px;font-weight:bold">Buscar rádios</button>
+<select id="listaBrasil" onchange="tocarBrasil()" size="6" style="width:100%;margin-top:8px;border-radius:8px"></select>
+</div>
+<div id="listaRadio"></div>
+<audio id="playerRadio" controls style="width:100%;margin-top:8px"></audio>
+<div id="tocandoRadio"></div>
+</div>
+<script>
+let freqAtual=87.5;
+function mostrarFreq(){document.getElementById('numFreq').innerText=freqAtual.toFixed(1).replace('.',',');document.getElementById('inputFreq').value=freqAtual.toFixed(1).replace('.',',');}
+function mudarFreq(v){freqAtual=Math.round((freqAtual+v)*10)/10;if(freqAtual<87.5)freqAtual=87.5;if(freqAtual>108)freqAtual=108;mostrarFreq();}
+function digitarFreq(v){v=v.replace(',','.');freqAtual=parseFloat(v)||87.5;document.getElementById('numFreq').innerText=freqAtual.toFixed(1).replace('.',',');}
+async function buscarFreq(){
+try{
+let inputs=document.querySelectorAll('input');
+for(let i of inputs){ let v=(i.value||'').replace(',','.'); if(v && !isNaN(parseFloat(v)) && parseFloat(v)>80 && parseFloat(v)<110){ freqAtual=parseFloat(v); } }
+let topo=document.querySelector('h1,h2');
+}catch(e){}
+//fix_sync
+
+let p2=document.getElementById('playerRadio');
+let f=freqAtual;
+let lista={
+'98.5':['Metropolitana','https://ice.fabricahost.com.br/metropolitana985sp'],
+'100.9':['Jovem Pan','https://cast2.hoost.com.br:8039/stream'],
+'96.1':['Band FM','https://playerservices.streamtheworld.com/api/livestream-redirect/BANDFM_SPAAC'],
+'106.3':['Mix FM','https://radio.saopaulo01.com.br/9324/stream'],
+'95.3':['Nativa','https://playerservices.streamtheworld.com/api/livestream-redirect/NATIVA_SPAAC.m3u8'],
+'102.1':['Alpha FM','https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_ALPHAFM_ADP.aac'],
+'103.3':['CBN','https://playerservices.streamtheworld.com/api/livestream-redirect/CBN_SP.mp3'],
+'89.1':['89 FM','https://streaming.livespanel.com:8990/stream'],
+'91.7':['Nova Brasil','https://playerservices.streamtheworld.com/api/livestream-redirect/NOVABRASIL_SPAAC.aac'],
+'97.7':['Energia 97','https://26683.live.streamtheworld.com/ENERGIA_97_FM.mp3?dist=site']
+};
+let chave=f.toFixed(1);
+let achado=lista[chave];
+if(!achado){
+ // pega a mais proxima que tem link
+ let ks=Object.keys(lista); let melhor=ks[0], md=999;
+ ks.forEach(k=>{ let d=Math.abs(parseFloat(k)-f); if(d<md){md=d; melhor=k;} });
+ chave=melhor; achado=lista[chave];
+}
+document.getElementById('tocandoRadio').innerText='Tocando: '+achado[0]+' '+chave;
+p2.src=achado[1]; p2.volume=1; p2.muted=false;
+try{ await p2.play(); }catch(e){
+try{
+let r=await fetch('https://de1.api.radio-browser.info/json/stations/byname/'+encodeURIComponent(achado[0]));
+let j=await r.json();
+let st=j.find(x=>x.url_resolved && x.countrycode=='BR') || j.find(x=>x.url_resolved);
+if(st){ p2.src=st.url_resolved||st.url; await p2.play(); document.getElementById('tocandoRadio').innerText='Tocando: '+achado[0]+' '+chave; }
+else document.getElementById('tocandoRadio').innerText='Radio fora do ar: '+achado[0];
+}catch(e2){ document.getElementById('tocandoRadio').innerText='Sem internet ou radio fora do ar: '+achado[0]; }
+}
+}
+mostrarFreq();
+
+function abrirBrasil(){let b=document.getElementById('brasilBox');b.style.display=b.style.display=='none'?'block':'none';}
+async function buscarBrasil(){
+ let uf=document.getElementById('ufBrasil').value;
+ let nome=document.getElementById('nomeBrasil').value.trim();
+ let sel=document.getElementById('listaBrasil');
+ sel.innerHTML='<option>Buscando...</option>';
+ let q=new URLSearchParams({countrycode:'BR',state:uf,hidebroken:'true',order:'votes',reverse:'true',limit:'100'});
+ if(nome)q.set('name',nome);
+ try{
+  let r=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+q);
+  let lista=await r.json();
+  lista=lista.filter(x=>(x.url_resolved||'').startsWith('https://'));
+  sel.innerHTML=lista.length?'':'<option>Nenhuma rádio achada</option>';
+  lista.forEach(x=>{let o=document.createElement('option');o.value=x.url_resolved;o.textContent=x.name+' - '+(x.state||'');sel.appendChild(o);});
+ }catch(e){sel.innerHTML='<option>Erro ao buscar, tenta de novo</option>';}
+}
+function tocarBrasil(){
+ let sel=document.getElementById('listaBrasil');
+ if(!sel.value)return;
+ let p=document.getElementById('playerRadio');
+ p.src=sel.value;p.play();
+}
+</script>
+
+
+
+
+<form id="f" autocomplete="off">
+<h2>BotNandes V1.0 112026</h2>
+<p style="color:#aaa;font-size:13px">Login para continuar <a href="/dono/painel.html" style="background:#222;color:#fff;padding:2px 8px;border-radius:6px;font-size:13px;text-decoration:none;margin-left:6px;">Cpanel</a></p>
+<input id="user" placeholder="Login" autocomplete="off" value="">
+<input id="pass" type="password" placeholder="Senha" autocomplete="new-password" required>
+<button>Entrar</button>
+<p style="margin-top:12px"><a href="#" id="esqueci" style="color:#25D366;font-size:13px;text-decoration:none">Esqueci a Senha</a></p>
+<p id="msgEsqueci" style="font-size:12px;color:#aaa"></p>
+<a href="/qrcode.html?novo=1" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin-top:12px;background:#111;color:#fff;border:1px solid #333;font-weight:bold;text-align:center;text-decoration:none;border-radius:8px">+ Novo Usuário</a>
+</form>
+<script>
+const _q = new URLSearchParams(location.search);
+const _numUrl = _q.get("numero") || _q.get("user") || "";
+if (_numUrl) document.getElementById("user").value = _numUrl;
+
+localStorage.removeItem('bot_numero');
+document.getElementById('user').value='';
+document.getElementById('esqueci').onclick=async(e)=>{e.preventDefault();let r=await fetch("/forgot-password",{method:"POST"});let j=await r.json();document.getElementById('msgEsqueci').innerText=j.message;};
+document.getElementById('f').onsubmit=async(e)=>{e.preventDefault();let user=document.getElementById('user').value.trim();let pass=document.getElementById('pass').value;let numero=user.replace(/\D/g,'');let r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,pass,numero,senha:pass})}).catch(()=>null);let ok=false;if(r){let j=await r.json();ok=j.ok}if(!ok){let fd=new URLSearchParams();fd.append('user',user);fd.append('pass',pass);let r2=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:fd});if(r2.url.includes('index1')) ok=true;}if(ok){location.href='index1.html?numero='+encodeURIComponent(numero||user)+'&auto=1&carregar_grupos=1';}else{alert('Login ou senha errados')}};
+</script>
+<div style="text-align:center;padding:20px;"><a href="chat/chat.html" style="display:inline-block;background:linear-gradient(90deg,#ff2d95,#7b2dff,#00d4ff);color:#fff;padding:14px 28px;border-radius:30px;font-weight:900;text-decoration:none;font-size:15px;">💬 MURAL</a></div></body>
+</html>
