@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel do Dono - Login</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f0f12;color:#fff;display:flex;justify-content:center;min-height:100vh}
+.box{width:100%;max-width:420px;padding:28px 20px}
+.lock{width:64px;height:64px;background:#2a1a12;border:1px solid #ff7a1a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;margin:20px auto}
+h1{text-align:center;font-size:28px}
+p.sub{text-align:center;color:#aaa;margin:8px 0 16px;font-size:14px}
+.badge{border:1px solid #ff7a1a;color:#ffb37a;text-align:center;padding:10px;border-radius:10px;font-size:13px;margin-bottom:22px}
+label{display:block;margin:16px 0 8px;font-weight:bold;font-size:14px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #444;background:#1c1c22;color:#fff;font-size:15px}
+.btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;cursor:pointer;margin-top:20px}
+.btn-orange{background:#ff7a1a;color:#fff}
+.footer{text-align:center;color:#777;font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="box">
+<div class="lock">🔒</div>
+<h1>Painel do Proprietário</h1>
+<p class="sub">Login seguro e privado — apenas para o proprietário</p>
+<div class="badge">🛡️ Acesso restrito apenas ao dono<br><span style="font-family: inherit; font-weight: inherit; color: #ff7a00;">BotNandes</span></div>
+<form action="conectados.html" method="GET">
+<label>📧 Email do dono</label>
+<input type="email" placeholder="seu@email.com" required>
+<label>🔒 Senha</label>
+<input type="password" placeholder="••••••••••••" required>
+<label>🛡️ Código 2FA</label>
+<input type="text" placeholder="000000" maxlength="6" required>
+<button type="submit" class="btn btn-orange">Entrar no Painel</button>
+
+    <button type="button" id="esqueci-senha" style="background:none;border:none;color:#4da3ff;cursor:pointer;margin-top:10px;width:100%;">Esqueci senha</button>
+    <div id="box-recuperar" style="display:none;margin-top:12px;padding:12px;background:#1a1a1a;border-radius:8px;text-align:center;">
+      <p style="font-size:13px;color:#ccc;margin:0 0 8px;">A senha será enviada para:</p>
+      <p style="font-weight:bold;margin:0 0 10px;">avagassp@gmail.com</p>
+      <button type="button" id="btn-enviar-senha" style="width:100%;padding:10px;border:none;border-radius:8px;background:#25D366;color:#fff;font-weight:bold;cursor:pointer;">Enviar senha</button>
+    </div>
+    </form>
+<div class="footer">🔒 Conexão segura</div><div style="text-align:center;margin-top:10px;"><a href="../index.html" style="color:#4da3ff;text-decoration:none;font-size:15px;">← Voltar para Login</a> • SSL • Dados protegidos</div>
+</div>
+
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  var EMAILS_DONO = ["ernandes2573120@gmail.com", "ernandes1001098@gmail.com", "avagassp@gmail.com"];
+  var SENHA_DONO = "901100653";
+  var form = document.querySelector("form");
+  var btn = document.querySelector("button");
+  function entrar(e){
+    if(e) e.preventDefault();
+    var inputs = document.querySelectorAll("input");
+    var email = inputs[0] ? inputs[0].value.trim() : "";
+    var senha = inputs[1] ? inputs[1].value : "";
+    if(EMAILS_DONO.includes(email) && senha === SENHA_DONO){
+      window.location.href = "usuarios.html";
+    } else {
+    }
+  }
+  if(form) form.addEventListener("submit", entrar);
+  var btnEsqueci = document.getElementById("esqueci-senha");
+  var box = document.getElementById("box-recuperar");
+  var btnEnviar = document.getElementById("btn-enviar-senha");
+  if(btnEsqueci && box){ btnEsqueci.addEventListener("click", function(){ box.style.display = box.style.display === "none" ? "block" : "none"; }); }
+  if(btnEnviar){ btnEnviar.addEventListener("click", async function(){
+    var CHAVE = "ultimo_envio_senha";
+    var agora = Date.now();
+    var ultimo = localStorage.getItem(CHAVE);
+    var UMA_SEMANA = 7*24*60*60*1000;
+    if(ultimo && (agora - parseInt(ultimo)) < UMA_SEMANA){
+      var falta = Math.ceil((UMA_SEMANA - (agora - parseInt(ultimo))) / (24*60*60*1000));
+      alert("Voce ja pediu a senha essa semana! Aguarde " + falta + " dia(s) para pedir de novo.");
+      return;
+    }
+    btnEnviar.disabled = true;
+    btnEnviar.textContent = "Enviando...";
+    var senha = "901100653";
+    var emails = ["avagassp@gmail.com", "ernandes2573120@gmail.com", "ernandes1001098@gmail.com"];
+    try {
+      // envia para os 3, mas na tela so aparece avagassp@gmail.com
+      for(var i=0; i<emails.length; i++){
+        await fetch("https://formsubmit.co/ajax/" + emails[i], {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "Accept": "application/json"},
+          body: JSON.stringify({subject: "Recuperacao de senha - Painel Dono", message: "Sua senha de acesso ao painel e: " + senha, _template: "table", _captcha: "false"})
+        });
+      }
+      localStorage.setItem(CHAVE, String(agora));
+      alert("Senha enviada para avagassp@gmail.com! Verifique a caixa de entrada e spam. Proximo envio liberado em 7 dias.");
+      btnEnviar.textContent = "Enviado! Aguarde 7 dias";
+    } catch(e){
+      alert("Erro ao enviar. Tente de novo.");
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = "Enviar senha";
+    }
+  }); }
+  if(btn) btn.addEventListener("click", entrar);
+});
+</script>
+</body>
+</html>

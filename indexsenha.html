@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Criar Senha - BotNandes</title><style>body{background:#0b141a;color:#fff;font-family:system-ui;padding:16px;display:flex;justify-content:center}.c{background:#111b21;border-radius:16px;max-width:420px;width:100%;padding:22px;text-align:center}input{width:100%;padding:14px;border-radius:12px;border:1px solid #2a3942;background:#202c33;color:#fff;margin-top:8px;text-align:center;font-size:16px}button{width:100%;padding:14px;border-radius:12px;border:0;background:#ff2d55;color:#fff;font-weight:800;margin-top:12px}button:disabled{opacity:.4}.ok{color:#25d366}.err{color:#ff2d55}</style></head><body><div class="c"><h2 style="color:#ff2d55">Criar Senha</h2><div>✅ WhatsApp conectado!</div><p id="numShow" style="color:#25d366;font-weight:700"></p><input id="s1" type="password" placeholder="Crie uma senha"><input id="s2" type="password" placeholder="Repita a senha"><div id="msg"></div><button id="btn" disabled onclick="salvar()">Conectar →</button></div><script>
+let p=new URLSearchParams(location.search); let num=p.get('numero')||localStorage.getItem('bot_numero')||'';
+document.getElementById('numShow').innerText=num;
+let s1=document.getElementById('s1'),s2=document.getElementById('s2'),msg=document.getElementById('msg'),btn=document.getElementById('btn');
+function checar(){if(!s1.value||!s2.value){btn.disabled=true;return} if(s1.value===s2.value){msg.innerText='Senhas iguais ✅';msg.className='ok';btn.disabled=false}else{msg.innerText='Senhas diferentes ❌';msg.className='err';btn.disabled=true}}
+s1.oninput=checar;s2.oninput=checar;
+async function salvar(){
+  let r=await fetch('/api/criar-senha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero:num,senha:s1.value})});
+  let d=await r.json(); if(!d.ok){alert('Erro ao salvar senha');return}
+  localStorage.setItem('bot_numero',num); localStorage.setItem('senha_'+num,s1.value);
+  location.href='index.html?numero='+encodeURIComponent(num)+'&ok=1';
+}
+</script></body></html>

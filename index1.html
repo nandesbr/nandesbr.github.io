@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BotNandes V1.0 112026</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,sans-serif}
+body{background:#0e0e0e;color:#fff;min-height:100vh;padding-bottom:90px}
+.header{display:flex;align-items:center;gap:12px;padding:16px;background:#111}
+.menu{width:40px;height:40px;background:#1a1a1a;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.header h1{font-size:18px;font-weight:700}
+.card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:18px;padding:14px;margin:14px}
+.label{color:#ff2e93;font-weight:800;margin-bottom:8px;display:block}
+textarea{width:100%;background:#111;border:1px solid #333;border-radius:12px;color:#fff;padding:12px;min-height:110px;outline:none}
+.top-actions{display:flex;gap:8px;margin-bottom:10px}
+.btn-top{background:#242424;border:1px solid #333;color:#fff;padding:8px 14px;border-radius:20px;font-size:12px;cursor:pointer}
+.btn-top.rosa{background:#ff2e93;border-color:#ff2e93;color:#fff;font-weight:700}
+.search{width:100%;background:#111;border:1px solid #333;border-radius:30px;padding:12px 16px;color:#fff;outline:none;margin-top:10px}
+.counter{text-align:right;font-size:11px;color:#888;margin-top:6px}
+.sel{display:flex;justify-content:space-between;padding:4px 16px;font-size:13px;color:#aaa}
+.sel b{color:#fff}.mark{color:#ff2e93;font-weight:800;cursor:pointer}
+.group{display:flex;align-items:center;gap:10px;background:#1a1a1a;border:1px solid #ff2e93;border-radius:18px;padding:10px 12px;margin:8px 14px}
+.group input{width:22px;height:22px;accent-color:#ff2e93}
+.avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0}
+.info{flex:1;min-width:0}.name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sub{font-size:12px;color:#888}
+.badge{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;border:1px solid;display:flex;align-items:center;gap:5px}
+.enviado{color:#25d366;border-color:#25d366;background:rgba(37,211,102,0.1)}.enviando{color:#ffcc00;border-color:#ffcc00;background:rgba(255,204,0,0.15)}.erro{color:#ff4444;border-color:#ff4444;background:rgba(255,68,68,0.15)}
+.dot{width:10px;height:10px;border-radius:50%}.verde{background:#25d366}.amarelo{background:#ffcc00;animation:pulse 1s infinite}.vermelho{background:#ff4444}
+@keyframes pulse{0%{opacity:1}50%{opacity:.3}100%{opacity:1}}
+.footer{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #222;padding:10px 14px;display:flex;gap:12px;align-items:center}
+.bar{height:8px;background:#333;border-radius:10px;overflow:hidden;margin-top:4px}.bar-fill{height:100%;background:#ff2e93;width:0%}
+.linkcard{display:none;gap:10px;background:#111;border:1px solid #333;border-radius:12px;padding:10px;margin-top:10px;align-items:center}.linkcard img{width:56px;height:56px;border-radius:10px;object-fit:cover}.linkcard{display:none;gap:10px;background:#111;border:1px solid #333;border-radius:12px;padding:10px;margin-top:10px;align-items:center}.linkcard img{width:56px;height:56px;border-radius:10px;object-fit:cover}.btn-enviar{background:#ff2e93;border:0;color:#fff;padding:12px 22px;border-radius:14px;font-weight:800}
+</style>
+</head>
+<body>
+<div style="width:92%;max-width:430px;margin:10px auto;padding:12px;background:linear-gradient(135deg,#ff0055,#7a00ff);border-radius:20px;text-align:center;color:#fff">
+<div style="font-weight:bold">RADIO MANUAL</div>
+<div style="font-size:38px;font-weight:bold"><span id="numFreq">87.5</span> MHz</div>
+<div style="display:flex;justify-content:center;gap:10px;align-items:center">
+<button onclick="mudarFreq(-0.1)" style="width:55px;height:55px;font-size:30px;border:none;border-radius:50%;background:#fff">-</button>
+<input id="inputFreq" type="text" inputmode="decimal" value="87.5" oninput="digitarFreq(this.value)" style="width:100px;padding:10px;text-align:center;font-size:20px;border:none;border-radius:12px">
+<button onclick="mudarFreq(0.1)" style="width:55px;height:55px;font-size:30px;border:none;border-radius:50%;background:#fff">+</button>
+</div>
+<button onclick="buscarFreq()" style="width:100%;padding:12px;margin-top:10px;background:#000;color:#fff;border:none;border-radius:12px;font-weight:bold">Buscar essa frequencia</button>
+<div id="listaRadio"></div>
+<audio id="playerRadio" controls style="width:100%;margin-top:8px"></audio>
+<div id="tocandoRadio"></div>
+</div>
+<script>
+let freqAtual=87.5;
+function mostrarFreq(){document.getElementById('numFreq').innerText=freqAtual.toFixed(1).replace('.',',');document.getElementById('inputFreq').value=freqAtual.toFixed(1).replace('.',',');}
+function mudarFreq(v){freqAtual=Math.round((freqAtual+v)*10)/10;if(freqAtual<87.5)freqAtual=87.5;if(freqAtual>108)freqAtual=108;mostrarFreq();}
+function digitarFreq(v){v=v.replace(',','.');freqAtual=parseFloat(v)||87.5;document.getElementById('numFreq').innerText=freqAtual.toFixed(1).replace('.',',');}
+async function buscarFreq(){
+let lista=document.getElementById('listaRadio');lista.innerHTML='Buscando...';
+try{
+let r=await fetch('https://de1.api.radio-browser.info/json/stations/search?country=Brazil&hidebroken=true&order=clickcount&reverse=true&limit=200');
+let j=await r.json();
+let f=freqAtual.toFixed(1);
+let achadas=j.filter(s=>s.name.includes(f) || s.name.includes(f.replace('.',',')));
+lista.innerHTML='';
+if(!achadas.length){lista.innerHTML='Nenhuma radio com '+f+' achada. Tenta outra com + ou -';return;}
+achadas.slice(0,6).forEach(s=>{let d=document.createElement('div');d.style.cssText='background:rgba(0,0,0,.35);padding:10px;margin:6px 0;border-radius:12px;cursor:pointer';d.innerText='▶ '+s.name;d.onclick=function(){let p=document.getElementById('playerRadio');p.src=s.url_resolved;p.play();document.getElementById('tocandoRadio').innerText='Tocando: '+s.name;};lista.appendChild(d);});
+}catch(e){lista.innerHTML='Sem internet ou API fora. Tenta de novo.';}
+}
+mostrarFreq();
+</script>
+
+<div class="header"><div class="menu">☰</div><h1>BotNandes V1.0 112026</h1><div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px"><div style="font-size:12px" id="statusTop">● Conectado<div id="numeroConectado" style="font-size:inherit"></div></div><a href="/logout" style="font-size:10px;padding:2px 8px;background:#333;color:#fff;border-radius:10px;text-decoration:none">Sair</a></div></div>
+<div class="card">
+<div class="top-actions">
+<label class="btn-top rosa" for="fileImg">📎 Anexar Imagem</label>
+<button class="btn-top" onclick="limparTudo()">🧹 Limpar</button>
+<input type="file" id="fileImg" accept="image/*" hidden onchange="previewImg(this)">
+</div>
+<span class="label">Mensagem</span>
+<textarea id="msg" placeholder="Digite sua mensagem aqui..." oninput="contar()"></textarea>
+<div id="linkPreview" class="linkcard"><img id="lpImg"><div style="flex:1;min-width:0"><div id="lpTitle" style="font-weight:700;font-size:13px"></div><div id="lpDesc" style="font-size:11px;color:#888"></div><div style="font-size:11px;color:#25d366">Prévia do link - vai enviar aberta com imagem</div></div><a id="lpOpen" target="_blank" style="color:#ff2e93;font-size:12px">Abrir</a></div>
+<div id="linkPreview" class="linkcard"><img id="lpImg"><div style="flex:1;min-width:0"><div id="lpTitle" style="font-weight:700;font-size:13px"></div><div id="lpDesc" style="font-size:11px;color:#888"></div><div style="font-size:11px;color:#25d366">Prévia do link - vai enviar aberta com imagem</div></div><a id="lpOpen" target="_blank" style="color:#ff2e93;font-size:12px">Abrir</a></div>
+<div id="imgPreview" style="display:none;margin-top:8px"><img id="preview" style="width:100px;height:100px;object-fit:cover;border-radius:10px"><button onclick="removerImg()" style="margin-left:8px">✕</button></div>
+<input class="search" id="busca" placeholder="🔍  Buscar grupos e canais..." oninput="filtrar()">
+<div class="counter"><span id="charCount">0</span>/4096</div>
+</div>
+<div class="sel"><span>Selecionar <b id="selCount">0 de 0</b></span><span class="mark" onclick="marcarTodos()">Marcar todos</span></div>
+<div id="placarFinal" style="display:none;background:#111;border:1px solid #E91E63;border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700">✅ Último envio: <span id="placarFinalTxt"></span></div><div id="lista"></div>
+<div class="footer">
+<div style="flex:1"><div style="font-size:13px;font-weight:700">Progresso <span id="progText">0/0</span></div><div class="bar"><div class="bar-fill" id="barFill"></div></div><div style="font-size:11px;display:flex;gap:10px;margin-top:3px"><span style="color:#25d366" id="okCount">0 enviados</span><span style="color:#ff4444" id="errCount">0 erros</span></div></div>
+<button class="btn-enviar" id="btnEnviar" onclick="enviar()">✈️ Enviar</button>
+</div>
+
+<script>
+// === IDENTIFICA NUMERO / PAINEL POR NUMERO ===
+const params = new URLSearchParams(window.location.search);
+let numero = params.get('numero') || localStorage.getItem('meu_numero');
+if (!numero) {
+  numero = prompt('Digite seu numero com DDD: ex: 5511999999999');
+  if (numero) {
+    localStorage.setItem('meu_numero', numero);
+    location.href = '?numero=' + numero;
+  }
+}
+const CHAVE_PAINEL = 'painel_' + numero;
+const CHAVE_CONFIG = 'config_' + numero;
+// Mostra no topo
+document.addEventListener('DOMContentLoaded', () => {
+  let top = document.createElement('div');
+  top.style.cssText = 'background:#ff2e93;color:#fff;padding:6px 10px;text-align:center;font-weight:700;font-size:12px;border-radius:10px;margin:0 14px 10px;position:relative;z-index:10';
+  top.innerHTML = 'Painel: ' + (numero || '') + ' &nbsp; <button onclick="baixarGrupos()" style="background:#25D366;color:#fff;border:0;padding:4px 10px;border-radius:8px;font-weight:700">Baixar meus grupos</button>';
+  // topo antigo removido
+});
+function baixarGrupos(){
+  let dados = localStorage.getItem(CHAVE_PAINEL) || '[]';
+  let blob = new Blob([dados], {type:'application/json'});
+  let a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'grupos_' + numero + '.json';
+  a.click();
+}
+// === FIM ===
+</script>
+
+<script>
+let numbercel = '';
+
+let grupos=[], filtrados=[], imagemBase64=null;
+async function carregarGrupos(){ try{ const rm = await fetch('/api/me'); const jm = await rm.json(); numbercel = jm.numero || '5511974430885'; }catch{} if(false){ /* trava removida */ grupos=[]; filtrados=[]; document.getElementById('selCount').innerText='Selecionar'; render(); return; } const r=await fetch('/api/grupos?usuario='+numbercel); grupos=await r.json(); filtrados=grupos; document.getElementById('selCount').innerText=`Selecionar 0 de ${grupos.length} - Logado: ${numbercel}`; render(); }
+let linkPreview=null,lpTimer=null; function decodeEnt(t){ const ta=document.createElement('textarea'); ta.innerHTML=t||''; return ta.value; }
+function checarLink(){ const v=document.getElementById('msg').value; const m=v.match(/https?:\/\/(www\.)?(whatsapp\.com\/channel\/[A-Za-z0-9_-]+|chat\.whatsapp\.com\/[A-Za-z0-9_-]+)/); const box=document.getElementById('linkPreview'); if(!m){ linkPreview=null; box.style.display='none'; return; } const url=m[0]; if(linkPreview && linkPreview.url===url) return; clearTimeout(lpTimer); lpTimer=setTimeout(async()=>{ try{ const r=await fetch('/api/preview?url='+encodeURIComponent(url)); const j=await r.json(); linkPreview=j; box.style.display='flex'; document.getElementById('lpTitle').innerText=decodeEnt(j.title||url); document.getElementById('lpDesc').innerText=decodeEnt(j.description||url); document.getElementById('lpImg').src=j.image||''; document.getElementById('lpOpen').href=url; }catch{} },400); }
+function contar(){ checarLink();document.getElementById('charCount').innerText=document.getElementById('msg').value.length}
+function limparTudo(){ linkPreview=null; document.getElementById('linkPreview').style.display='none';document.getElementById('msg').value=''; imagemBase64=null; document.getElementById('fileImg').value=''; removerImg(); contar();}
+function previewImg(input){ const file=input.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=e=>{ imagemBase64=e.target.result; document.getElementById('preview').src=imagemBase64; document.getElementById('imgPreview').style.display='block'; }; reader.readAsDataURL(file); }
+function removerImg(){ imagemBase64=null; document.getElementById('imgPreview').style.display='none'; document.getElementById('fileImg').value=''; }
+function getColor(name){ const c=['#ff7a00','#ff2e93','#7c4dff','#00c2ff','#25d366']; let s=0; for(let x of name) s+=x.charCodeAt(0); return c[s%c.length]; }
+function render(){ const lista=document.getElementById('lista'); lista.innerHTML=''; filtrados.forEach((g,i)=>{ const div=document.createElement('div'); div.className='group'; div.innerHTML=`<input type="checkbox" class="chk" data-id="${g.id}">${g.pic ? `<img class="avatar" src="${g.pic}" style="object-fit:cover;padding:0">` : `${g.pic ? `<img class="avatar" src="${g.pic}" style="object-fit:cover;padding:0">` : `<div class="avatar" style="background:${getColor(g.name||'G')}">${(g.name||'GR').slice(0,2).toUpperCase()}</div>`}`}<div class="info"><div class="name">${g.name||'undefined'}</div><div class="sub">${g.participantes||0} membros • Grupo</div></div><div class="badge" id="badge-${i}" style="display:none"></div>`; lista.appendChild(div); }); updateSel(); document.querySelectorAll('.chk').forEach(c=>c.addEventListener('change',updateSel)); }
+function filtrar(){ const q=document.getElementById('busca').value.toLowerCase(); filtrados=grupos.filter(g=>(g.name||'').toLowerCase().includes(q)); render(); }
+function marcarTodos(){ const all=document.querySelectorAll('.chk:checked').length!==filtrados.length; document.querySelectorAll('.chk').forEach(c=>c.checked=all); updateSel(); }
+function updateSel(){ const total=filtrados.length; const sel=document.querySelectorAll('.chk:checked').length; document.getElementById('selCount').innerText=`${sel} de ${total}`; }
+async function enviar(){ const msg=document.getElementById('msg').value.trim(); if(!msg && !imagemBase64) return alert('Digite mensagem ou imagem'); const checks=[...document.querySelectorAll('.chk:checked')]; if(!checks.length) return alert('Selecione 1 grupo'); document.getElementById('btnEnviar').disabled=true; let ok=0,err=0,total=checks.length; document.getElementById('progText').innerText=`0/${total}`; for(let idx=0; idx<checks.length; idx++){ const id=checks[idx].getAttribute('data-id'); const pos=filtrados.findIndex(g=>g.id===id); const badge=document.getElementById('badge-'+pos); badge.style.display='flex'; badge.className='badge enviando'; badge.innerHTML='<span class="dot amarelo"></span> Enviando'; try{ const r=await fetch('/api/enviar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,mensagem:msg,imagem:imagemBase64,linkPreview})}); const j=await r.json(); if(j.ok||r.ok){ badge.className='badge enviado'; badge.innerHTML='<span class="dot verde"></span> Enviado'; ok++; } else throw new Error(); }catch(e){ badge.className='badge erro'; badge.innerHTML='<span class="dot vermelho"></span> Erro'; err++; } document.getElementById('progText').innerText=`${idx+1}/${total}`; document.getElementById('barFill').style.width=`${((idx+1)/total*100)}%`; document.getElementById('okCount').innerText=`${ok} enviados`; document.getElementById('errCount').innerText=`${err} erros`; await new Promise(r=>setTimeout(r,500)); } document.getElementById('btnEnviar').disabled=false; document.getElementById('btnEnviar').innerText='✈️ Enviar'; }
+carregarGrupos(); contar();
+</script>
+<script src="fix-limpar.js"></script>
+<style id="bolinha-verde"></style>
+<script id="bolinha-verde-script">
+setInterval(()=>{
+  document.querySelectorAll('*').forEach(el=>{
+    if(!el.innerText) return;
+    const t=el.innerText.trim();
+    if(t==='• Conectado' || t==='● Conectado' || t==='Conectado'){
+      if(el.children.length===0){
+        el.innerHTML='● Conectado';
+        el.style.color='#00ff88';
+        el.style.fontWeight='700';
+      }
+    }
+    if(t==='• Desconectado' || t==='● Desconectado' || t==='Desconectado'){
+      if(el.children.length===0){
+        el.innerHTML='● Desconectado';
+        el.style.color='#ff4444';
+      }
+    }
+  });
+},700);
+</script>
+
+<style id="menu-lateral-css">
+#menu-lateral-btn{position:fixed;top:14px;left:14px;z-index:9999;background:#1e1e1e;color:#fff;border:0;width:42px;height:42px;border-radius:10px;font-size:22px;cursor:pointer}
+#menu-lateral{position:fixed;top:0;left:-280px;width:260px;height:100%;background:#181818;z-index:9998;transition:0.3s;padding:70px 20px 20px;box-shadow:2px 0 10px #0008}
+#menu-lateral.open{left:0}
+#menu-lateral a{display:block;padding:14px 12px;margin-bottom:8px;background:#222;border-radius:10px;color:#fff;text-decoration:none;font-weight:600}
+#menu-lateral a:hover{background:#333}
+#menu-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#0008;z-index:9997}
+#menu-overlay.open{display:block}
+</style>
+<button id="menu-lateral-btn" onclick="document.getElementById('menu-lateral').classList.toggle('open');document.getElementById('menu-overlay').classList.toggle('open')">☰</button>
+<div id="menu-overlay" onclick="document.getElementById('menu-lateral').classList.remove('open');this.classList.remove('open')"></div>
+<div id="menu-lateral">
+  <a href="antilinks/antilinks.html">🛡️ Anti-Links (bloqueio)</a>
+  <a href="qrcode.html" target="_blank">📱 QR Code / Conectar</a>
+  <a href="index.html" onclick="document.getElementById('menu-lateral').classList.remove('open')">🏠 Início</a>
+  <div style="margin-top:20px;color:#888;font-size:12px">Anti-links só funciona onde você é ADM e o bot também é ADM. Apaga link de membro normal.</div>
+</div>
+<script>
+let _enviando=false,_jaSubiu=false;
+document.addEventListener('click',e=>{ if(e.target && e.target.innerText && e.target.innerText.includes('Enviar')){ _enviando=true; _jaSubiu=false; } });
+setInterval(()=>{ try{
+let el=document.getElementById("progText");
+let t=el?el.innerText:"";
+if(!t){ let m=document.body.innerText.match(/Progresso\s*\d+\/\d+/); t=m?m[0]:""; }
+let p=t.match(/(\d+)\/(\d+)/); if(!p) return;
+let a=parseInt(p[1]),b=parseInt(p[2]); if(b==0) return;
+if(_enviando && a>0 && a<b){
+  let lista=document.getElementById("lista");
+  let items=lista?lista.children:document.querySelectorAll('#lista > div');
+  if(items[a-1]) items[a-1].scrollIntoView({behavior:"smooth",block:"center"});
+}
+if(_enviando && a==b && !_jaSubiu){
+ _jaSubiu=true; _enviando=false;
+ let msg=document.querySelector('textarea'); if(msg) msg.value='';
+ document.querySelectorAll('input[type="checkbox"]:checked').forEach(cb=>{ cb.checked=false; cb.dispatchEvent(new Event('input',{bubbles:true})); cb.dispatchEvent(new Event('change',{bubbles:true})); });
+ let pf=document.getElementById("placarFinal");
+ if(pf){ pf.style.display="block"; document.getElementById("placarFinalTxt").innerText=a+"/"+b; }
+ setTimeout(()=>{ window.scrollTo({top:0,behavior:"smooth"}); },300);
+}
+}catch(e){} },800);
+</script>
+<script>
+// AUTO_SALVAR_GRUPOS
+(function(){
+  const _origFetch = window.fetch;
+  window.fetch = async function(...args){
+    const res = await _origFetch(...args);
+    try{
+      const url = String(args[0]||'');
+      if(url.includes('/api/grupos')){
+        const clone = res.clone();
+        const dados = await clone.json();
+        if(Array.isArray(dados) && dados.length>0){
+          const num = new URLSearchParams(location.search).get('numero') || localStorage.getItem('meu_numero') || 'sem-numero';
+          localStorage.setItem('painel_'+num, JSON.stringify(dados));
+          // Baixa automatico 1x por sessão
+          if(!sessionStorage.getItem('baixou_'+num)){
+            sessionStorage.setItem('baixou_'+num,'1');
+            setTimeout(()=>{
+              let blob = new Blob([JSON.stringify(dados,null,2)], {type:'application/json'});
+              let a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'grupos_'+num+'.json';
+              a.click();
+            }, 1000);
+          }
+        }
+      }
+    }catch(e){}
+    return res;
+  };
+})();
+</script>
+
+
+<script>
+// BAIXAR_AUTO_106 - nao mexe no visual, so baixa
+(function(){
+  const params = new URLSearchParams(location.search);
+  const numero = params.get('numero') || localStorage.getItem('meu_numero') || '5511974430885';
+  if(params.get('numero')) localStorage.setItem('meu_numero', numero);
+  const _f = window.fetch;
+  window.fetch = async function(...a){
+    const r = await _f(...a);
+    try{
+      const url = String(a[0]||'');
+      if(url.includes('/api/grupos') || url.includes('/grupos')){
+        const dados = await r.clone().json();
+        if(Array.isArray(dados) && dados.length>0){
+          localStorage.setItem('painel_'+numero, JSON.stringify(dados));
+          if(!sessionStorage.getItem('baixou_'+numero)){
+            sessionStorage.setItem('baixou_'+numero,'1');
+            setTimeout(()=>{
+              let blob = new Blob([JSON.stringify({numero:numero, total:dados.length, grupos:dados}, null, 2)], {type:'application/json'});
+              let link = document.createElement('a');
+              link.href = URL.createObjectURL(blob);
+              link.download = 'grupos_'+numero+'.json';
+              link.click();
+            }, 1200);
+          }
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+})();
+</script>
+
+<script>function mostraNumero(){try{var n=new URLSearchParams(location.search).get('numero')||localStorage.getItem('meu_numero')||'';var e=document.getElementById('numeroConectado');if(e&&n)e.textContent=n;}catch(e){}}mostraNumero();setTimeout(mostraNumero,500);</script><script id="corStatusAuto">function corStatusAuto(){try{var e=document.getElementById("numeroConectado");if(!e) return;var pai=e.parentElement;if(!pai) return;var t=pai.textContent||"";if(t.toLowerCase().includes("desconectado")){pai.style.color="#ff3b30";}else if(t.toLowerCase().includes("conectado")){pai.style.color="#25D366";}e.style.color="#fff";}catch(e){}}corStatusAuto();setInterval(corStatusAuto,1000);try{var el=document.getElementById("numeroConectado");if(el&&el.parentElement){new MutationObserver(corStatusAuto).observe(el.parentElement,{childList:true,characterData:true,subtree:true});}}catch(e){}</script><script>(function(){try{var n=new URLSearchParams(location.search).get("numero")||localStorage.getItem("numero_atual")||localStorage.getItem("meu_numero")||"";var tk=localStorage.getItem("token_atual")||"";var l=document.querySelector('a[href*="antilinks"]');if(l&&n){l.href='/antilinks/antilinks.html?numero='+encodeURIComponent(n)+'&token='+encodeURIComponent(tk);}}catch(e){}})();</script>
+
+
+
+<script>
+// SO-STATUS-FINAL: so muda o texto do Conectado, nao muda visual
+(function(){
+  let el = [...document.querySelectorAll('*')].filter(e=>/Conectado/i.test(e.textContent) && e.textContent.length < 60).sort((a,b)=>a.textContent.length-b.textContent.length)[0];
+  if(!el) return;
+  let numero = (document.body.innerText.match(/55\d{10,}/)||['5511974430885'])[0];
+  let orig = el.textContent;
+  function setLoading(p){ el.textContent = '🟡 Carregando... '+p+'%'; }
+  function setOk(){ el.textContent = orig.includes('Conectado') ? orig : '🟢 Conectado'; }
+  let pct=0; setLoading(0);
+  let anim=setInterval(()=>{ if(pct<90){ pct+=5; setLoading(pct); } }, 300);
+  async function tem(){
+    try{
+      let r=await fetch('/api/grupos?usuario='+numero); let j=await r.json();
+      let q=Array.isArray(j)?j.length:Object.keys(j||{}).filter(k=>k.includes('@g.us')).length;
+      let m=document.body.innerText.match(/Selecionar\s+\d+\s+de\s+(\d+)/);
+      if(m) q=Math.max(q, parseInt(m[1]));
+      return q>0;
+    }catch(e){ return false; }
+  }
+  let poll=setInterval(async()=>{ if(await tem()){ clearInterval(anim); clearInterval(poll); setLoading(100); setTimeout(setOk,400); } },1000);
+})();
+</script>
+
+</body>
+</html>

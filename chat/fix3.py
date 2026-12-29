@@ -1,0 +1,5 @@
+t=open('chat.html').read()
+t=t.replace("display:none;flex-direction:column}#msgs", "display:flex!important;flex-direction:column;background:#a00}#msgs")
+t=t.replace("document.getElementById('chat').style.display='flex';", "document.getElementById('chat').style.display='flex';document.getElementById('msgs').innerHTML='<p style=\"color:#fff;padding:20px\">CHAT APARECEU! Agora digita embaixo</p>';")
+open('chat.html','w').write(t)
+print("FORCADO")

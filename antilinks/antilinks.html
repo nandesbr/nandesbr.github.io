@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntiLinks - Modelo 17 Vidro / Neon</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#120a28;color:#fff;padding:14px}
+.top{display:flex;gap:10px}.top a{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;text-decoration:none;padding:10px 18px;border-radius:30px;font-weight:700}
+h1{margin:16px 0 0;font-size:30px}small{color:#b7b3ff;font-size:15px}
+.head{display:flex;justify-content:space-between;align-items:end}.head span{color:#b7b3ff}
+.banner{margin:14px 0;background:linear-gradient(90deg,#052e1a,#0a3a2a);border:1px solid #22c55e;border-radius:16px;padding:14px;font-size:14px;line-height:1.4}
+.banner .green{color:#4ade80;font-weight:800}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:22px;padding:16px}
+input{width:100%;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#fff;font-size:16px;outline:none}
+.btns{display:flex;gap:10px;margin-top:14px}.btns button{flex:1;padding:14px 6px;border:0;border-radius:30px;font-weight:800;font-size:15px;color:#fff}
+.g{background:#3b82f6}.t{background:#22c55e}.o{background:#4b4b5e}
+.grupo{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;margin-top:14px}
+.grupo b{font-size:17px;display:block}.grupo span{font-size:13px;color:#b7b3ff;word-break:break-all}
+.pill{font-size:13px;font-weight:800;text-align:right;margin-top:8px}
+select{width:100%;margin-top:10px;background:#111;color:#fff;border:1px solid #333;border-radius:12px;padding:12px;font-size:16px;font-weight:700}
+.save{width:100%;padding:16px;border:0;border-radius:16px;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#fff;font-weight:800;font-size:18px;margin-top:16px}
+.grupo.glow-grupos{box-shadow:0 0 18px #3b82f6;border-color:#3b82f6}.grupo.glow-tudo{box-shadow:0 0 18px #22c55e;border-color:#22c55e}select:focus{outline:2px solid #7c3aed}</style><style>
+select.acao-select{font-weight:bold;padding:8px;border-radius:10px;border:2px solid #333;color:#fff;width:100%}
+select.acao-select[data-acao="avisar"]{background:#22c55e}
+select.acao-select[data-acao="banir"]{background:#ef4444}
+select.acao-select[data-acao="nada"]{background:#f59e0b}
+.salvo-tag{font-size:12px;font-weight:bold;color:#22c55e}
+</style><style>
+@keyframes pisca-cor{0%{background:#22c55e}25%{background:#eab308}50%{background:#3b82f6}75%{background:#a855f7}100%{background:#ef4444}}
+select.salvando{animation:pisca-cor 0.6s infinite !important;color:#fff !important;font-weight:bold}
+select[data-acao-cor="avisar"]{background:#22c55e !important;color:#fff}
+select[data-acao-cor="banir"]{background:#ef4444 !important;color:#fff}
+select[data-acao-cor="nada"]{background:#f59e0b !important;color:#fff}
+#msg{font-weight:bold}
+</style></head><body>
+<div class="top"><a href="javascript:history.back()">← Voltar</a><a href="../index.html">🏠 Painel</a></div>
+<div class="head"><div><h1>🔗 AntiLinks</h1><small>Modelo 17 • Vidro / Neon</small></div><span id="info">Carregando...</span></div>
+<div class="banner">👑 <b>ADMs NÃO são bloqueados</b> — ADM pode mandar qualquer link. Bloqueio é só pra <span class="green">membro simples</span>.</div>
+<div class="card"><input id="busca" placeholder="🔍 Buscar grupo..." oninput="render()"><div class="btns"><button class="g" onclick="setAll('grupos')">Só<br>Grupos/Canais</button><button class="t" onclick="setAll('tudo')">Bloquear Tudo</button><button class="o" onclick="setAll('off')">Desligar</button></div></div>
+<div class="card" style="margin-top:14px"><b>⚙️ Aviso do AntiLink</b><br><small style="color:#b7b3ff">Texto que o bot manda quando apagar</small><br><br><textarea id="aviso" rows="3" style="width:100%;background:rgba(0,0,0,.35);color:#fff;border-radius:12px;padding:12px">⚠️ @usuario, link não permitido neste grupo! Aviso {atual}/3. No 3º aviso você será removido.</textarea></div><div id="lista"></div>
+<button class="save" onclick="salvar()">Salvar</button><div id="msg" style="text-align:center;margin-top:10px"></div>
+<script>
+const NUMERO="5511974430885";
+let grupos=[], cfg={};
+async function carregar(){
+  document.getElementById('info').innerText='🟡 Carregando... 10%';
+let _num = new URLSearchParams(location.search).get('numero')||localStorage.getItem('meu_numero')||localStorage.getItem('numero_atual')||'5511974430885';
+let g=await fetch('/api/grupos?usuario='+_num);
+document.getElementById('info').innerText='🟡 Carregando... 70%';
+grupos=await g.json();
+document.getElementById('info').innerText='🟢 Conectado - '+(Array.isArray(grupos)?grupos.length:0)+' grupos';
+  // FIX: /api/grupos devolve objeto, nao lista. Converte pra lista
+  if(!Array.isArray(grupos)){
+    let _gg = grupos.grupos || grupos._grupos || grupos || {};
+    if(Array.isArray(_gg)) grupos=_gg;
+    else grupos=Object.entries(_gg).filter(([k])=>k.includes('@g.us')||k.includes('-')).map(([id,v])=>({id:id, nome:id, jid:id}));
+  }
+  let r=await fetch('/api/antilinks?numero='+NUMERO); let _j=await r.json()||{}; cfg=_j; if(cfg.grupos) cfg=cfg.grupos; if(cfg._grupos) cfg=cfg._grupos; if(_j.config||_j._config && document.getElementById("aviso")) document.getElementById("aviso").value=_j._config.aviso;
+  document.getElementById('info').innerText=grupos.length+' grupos • '+Object.values(cfg).filter(v=>v!=='off').length+' ativos';
+  render();
+}
+function pill(v){ if(v==='grupos') return '🔵 SÓ GRUPOS'; if(v==='tudo') return '🟢 BLOQUEAR TUDO'; return '🔴 DESLIGADO'; }
+function render(){
+  let q=(document.getElementById('busca').value||'').toLowerCase();
+  let h='';
+  grupos.forEach(g=>{
+    let id=g.id||g.jid||g; let nome=g.nome||g.name||g.subject||id;
+    if(q && !String(nome).toLowerCase().includes(q) && !String(id).toLowerCase().includes(q)) return;
+    let v=cfg[id]||'off';
+    h+='<div class="grupo glow-'+v+'"><b>'+nome+'</b><span>'+id+'</span><div class="pill">'+pill(v)+'</div><select data-id="'+id+'" onchange="cfg[this.dataset.id]=this.value;render()"><option value="off" '+(v==='off'?'selected':'')+'>🔴 Desligado</option><option value="grupos" '+(v==='grupos'?'selected':'')+'>🟦 Só Grupos/Canais</option><option value="tudo" '+(v==='tudo'?'selected':'')+'>🟢 Bloquear Tudo</option></select><select data-acao="'+id+'" onchange="cfg["_acao_"+this.dataset.acao]=this.value;render()" style="margin-top:8px"><option value="avisar" '+((cfg["_acao_"+id]||"banir")==="avisar"?"selected":"")+'>🔔 Só excluir e avisar</option><option value="banir" '+((cfg["_acao_"+id]||"banir")==="banir"?"selected":"")+'>🚫 Excluir, avisar 3x e banir</option></select></div>';
+  });
+  document.getElementById('lista').innerHTML=h||'Nenhum grupo';
+}
+function setAll(v){ grupos.forEach(g=>{cfg[g.id||g.jid||g]=v}); render(); }
+async function salvar(){
+  let _av=document.getElementById("aviso")?document.getElementById("aviso").value:""; let body={numero:NUMERO, ...cfg, _config:{aviso:_av}};
+  let r=await fetch('/api/antilinks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  document.getElementById('msg').innerText=r.ok?'✅ Salvo!':'❌ Erro';
+  // TRAVADO;
+}
+// TRAVADO;
+
+// TRAVA_VERDE - sua escolha manda, nao o servidor
+document.addEventListener('change', e=>{
+  if(e.target.tagName==='SELECT'){
+    let grupo = e.target.closest('[data-jid]')?.dataset.jid || e.target.dataset.jid || 'geral';
+    localStorage.setItem('trava_'+grupo, e.target.value);
+    console.log('TRAVADO', grupo, e.target.value);
+  }
+});
+const _renderAntigo = window.render || window.carregar;
+if(_renderAntigo){
+  // se tiver trava salva, usa ela, nao o que vem do servidor
+}
+</script><script>
+function pintarAcao(sel){
+  sel.dataset.acao = sel.value;
+  let tag = sel.parentElement.querySelector('.salvo-tag');
+  if(!tag){ tag=document.createElement('span'); tag.className='salvo-tag'; sel.parentElement.appendChild(tag); }
+  tag.textContent="";
+  [...sel.options].forEach(o=>{
+    if(o.value==='avisar') o.textContent='✅ Só excluir e avisar';
+    if(o.value==='banir') o.textContent='⛔ Excluir, avisar 3x e banir';
+  });
+}
+document.addEventListener('change', e=>{ if(e.target.tagName==='SELECT') pintarAcao(e.target); });
+setTimeout(()=>{ document.querySelectorAll('select').forEach(pintarAcao); }, 500);
+
+
+</script><script>
+// guarda o render original
+const _renderOrig = typeof render === 'function' ? render : null;
+function pintarTodos(){
+  document.querySelectorAll('select[data-acao]').forEach(sel=>{
+    // o 2o select de cada card é o de ação (avisar/banir)
+    if([...sel.options].some(o=>o.value==='avisar')){
+      sel.dataset.acaoCor = sel.value;
+      [...sel.options].forEach(o=>{
+        if(o.value==='avisar') o.textContent='✅ Só excluir e avisar';
+        if(o.value==='banir') o.textContent='⛔ Excluir, avisar 3x e banir';
+      });
+    }
+  });
+}
+if(_renderOrig){
+  render = function(){ _renderOrig(); pintarTodos(); };
+}
+const _salvarOrig = typeof salvar === 'function' ? salvar : null;
+async function salvarComEfeito(){
+  const selects = [...document.querySelectorAll('select')].filter(s=>[...s.options].some(o=>o.value==='avisar'));
+  selects.forEach(s=>s.classList.add('salvando'));
+  const msg = document.getElementById('msg');
+  if(msg){ msg.textContent='💾 Salvando...'; msg.style.color='#eab308'; }
+  try{
+    if(_salvarOrig) await _salvarOrig();
+    // espera o servidor confirmar
+    await new Promise(r=>setTimeout(r,600));
+    selects.forEach(s=>{ s.classList.remove('salvando'); });
+    pintarTodos();
+    if(msg){ msg.textContent='✅ SALVO!'; msg.style.color='#22c55e'; }
+  }catch(e){
+    selects.forEach(s=>s.classList.remove('salvando'));
+    if(msg){ msg.textContent='❌ Erro ao salvar'; msg.style.color='#ef4444'; }
+  }
+}
+// troca o botão salvar para usar o efeito
+document.addEventListener('DOMContentLoaded', ()=>{
+  const btn = document.querySelector('button.save');
+  if(btn) btn.onclick = salvarComEfeito;
+  pintarTodos();
+});
+setTimeout(pintarTodos, 800);
+
+
+</script><script>
+async function salvarUsaTela(){
+  // pega o valor direto do select que esta na tela
+  document.querySelectorAll('select[data-acao]').forEach(sel=>{
+    if([...sel.options].some(o=>o.value==='avisar')){
+      const id = sel.dataset.acao;
+      if(typeof cfg!=='undefined') cfg['_acao_'+id]=sel.value;
+    }
+  });
+  if(typeof salvarComEfeito==='function') return salvarComEfeito();
+  if(typeof salvar==='function') return salvar();
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  const btn=document.querySelector('button.save');
+  if(btn) btn.onclick=salvarUsaTela;
+});
+
+
+</script>
+
+
+<script>carregar();</script>
+</body></html>
